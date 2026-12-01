@@ -7,6 +7,6 @@
     "test": "node --test"
   },
   "devDependencies": {
-    "zigbee-herdsman-converters": "^26.125.0"
+    "zigbee-herdsman-converters": "^26.138.0"
   }
 }
