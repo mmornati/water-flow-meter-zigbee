@@ -236,6 +236,7 @@ test('updates over Zigbee: Zigbee2MQTT accepts the file made by make_ota.py', as
         assert.ok(image.elements[0].data.equals(firmware));
 
         assert.throws(() => run('--tag', 'v0.0.1'), /does not match version.h/);
+        assert.throws(() => run('--delta-from', `99.0.0=${join(dir, 'firmware.bin')}`), /is not older than/);
     } finally {
         rmSync(dir, {recursive: true});
     }

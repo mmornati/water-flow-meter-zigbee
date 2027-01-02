@@ -93,7 +93,7 @@ No credentials, no IP, no API key: it joins the mesh your other sensors use and 
 
 | You give up (vs WiFi + ESPHome) | Impact |
 |---|---|
-| OTA updates over WiFi | [Updates over Zigbee](docs/03-firmware.md#updates-over-zigbee), 30 to 60 min |
+| OTA updates over WiFi | [Updates over Zigbee](docs/03-firmware.md#updates-over-zigbee) |
 | Web UI and network logs | Logs on the USB serial monitor |
 | Zero-config discovery | A Z2M converter (included and tested) |
 

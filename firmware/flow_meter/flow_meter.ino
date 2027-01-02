@@ -39,6 +39,9 @@
 #include "driver/pulse_cnt.h"
 #include "flow_logic.h"
 #include "version.h"
+#if CONFIG_ZB_DELTA_OTA
+#include "esp_delta_ota_ops.h"
+#endif
 
 /* ---------- Pins (XIAO ESP32-C6) ---------- */
 #define FLOW_PIN        2    // D2 = GPIO2, Hall sensor signal (yellow wire)
@@ -66,10 +69,14 @@
 #define SAMPLE_MS                1000     // flow is averaged over FlowMeter::WINDOW samples
 #define REPORT_MIN_INTERVAL_MS   5000     // at most one flow/total report every 5 s
 #define HEARTBEAT_MS             (5UL * 60UL * 1000UL)   // re-send everything every 5 min
+#ifndef FLOW_REPORT_DELTA
 #define FLOW_REPORT_DELTA        0.1f     // L/min
+#endif
 #define TOTAL_REPORT_DELTA       0.5      // L
 #define SAVE_MAX_INTERVAL_MS     (10UL * 60UL * 1000UL)  // flash write while water keeps flowing
 #define OTA_SAVE_INTERVAL_MS     (10UL * 1000UL)  // same during an update: the board reboots by itself at the end
+#define OTA_STALLED_MS           (3UL * 60UL * 1000UL)  // longer than Zigbee2MQTT waits (150 s)
+#define OTA_RESTART_DELAY_MS     (30UL * 1000UL)  // leaves the library time to install a complete update
 #define BATTERY_REPORT_MS        (60UL * 1000UL)
 #define BATTERY_DIVIDER          2.0f     // two equal resistors: battery+ -> A0 -> GND
 #define CLIMATE_REPORT_MS        (5UL * 60UL * 1000UL)
@@ -104,6 +111,8 @@ volatile float pendingPulsesPerLiter = 0;
 volatile bool totalPending = false;
 volatile float pendingTotal = 0;
 volatile bool otaActive = false;
+volatile bool otaEnded = false;
+volatile unsigned long otaChangedMs = 0;
 
 static inline void ledOn()  { digitalWrite(LED_PIN, LOW); }
 static inline void ledOff() { digitalWrite(LED_PIN, HIGH); }
@@ -188,7 +197,9 @@ void onTotalSet(float liters) {
 }
 
 void onOtaStateChange(bool active) {
+  otaChangedMs = millis();
   otaActive = active;
+  otaEnded = !active;
   Serial.println(active ? "Zigbee update started" : "Zigbee update ended");
 }
 
@@ -203,6 +214,20 @@ void confirmUpdate() {
   if (esp_ota_get_state_partition(esp_ota_get_running_partition(), &state) == ESP_OK && state == ESP_OTA_IMG_PENDING_VERIFY) {
     esp_ota_mark_app_valid_cancel_rollback();
     Serial.println("Updated firmware confirmed");
+  }
+}
+
+// The library reboots by itself after a complete update. After an interrupted or refused one it
+// keeps its counters, which would make the next update fail at the very end: start afresh.
+void checkUpdateFailed() {
+  bool failed = otaEnded && millis() - otaChangedMs >= OTA_RESTART_DELAY_MS;
+#if CONFIG_ZB_DELTA_OTA
+  failed = failed || (otaActive && millis() - otaChangedMs >= OTA_STALLED_MS && delta_ota_idle_ms() >= OTA_STALLED_MS);
+#endif
+  if (failed) {
+    Serial.println("Zigbee update failed: rebooting on the current firmware");
+    saveTotal();
+    ESP.restart();
   }
 }
 
@@ -435,6 +460,7 @@ void loop() {
     }
   }
 
+  checkUpdateFailed();
   checkFactoryReset();
   delay(20);
 }

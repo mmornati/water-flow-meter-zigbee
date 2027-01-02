@@ -47,8 +47,14 @@ jobs:
           PLATFORMIO_BUILD_FLAGS: -DBATTERY_ADC_PIN=0
       - name: Build (default)
         run: pio run -d firmware -e xiao_esp32c6
-      - name: Build the Zigbee update file
-        run: python3 firmware/tools/make_ota.py firmware/.pio/build/xiao_esp32c6/firmware.bin ota
+      - name: Build the Zigbee update files, with a delta from a slightly different build
+        run: |
+          pip install detools==0.53.1
+          cp firmware/.pio/build/xiao_esp32c6/firmware.bin new.bin
+          PLATFORMIO_BUILD_FLAGS=-DFLOW_REPORT_DELTA=0.2f pio run -d firmware -e xiao_esp32c6
+          python3 firmware/tools/make_ota.py new.bin ota-check --delta-from 1.0.0=firmware/.pio/build/xiao_esp32c6/firmware.bin
+          cp new.bin firmware/.pio/build/xiao_esp32c6/firmware.bin
+          python3 firmware/tools/make_ota.py new.bin ota
       - name: Upload firmware
         uses: actions/upload-artifact@v7
         with:

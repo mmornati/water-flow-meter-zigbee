@@ -189,7 +189,7 @@ export const translations = {
     'faq.recal.q': "Mon historique change-t-il si je refais l'étalonnage ?",
     'faq.recal.a': "Non. Un nouveau <code>pulses_per_liter</code> s'applique uniquement à l'eau comptée ensuite.",
     'faq.zigbee.q': 'Pourquoi Zigbee et pas ESPHome en WiFi ?',
-    'faq.zigbee.a': "Ni identifiants, ni adresse IP, ni clé d'API : il rejoint le maillage de vos autres capteurs et continue de fonctionner quand le WiFi tombe. Vous perdez les mises à jour OTA en WiFi et l'interface web ; les mises à jour suivantes passent par Zigbee, en 30 à 60 minutes.",
+    'faq.zigbee.a': "Ni identifiants, ni adresse IP, ni clé d'API : il rejoint le maillage de vos autres capteurs et continue de fonctionner quand le WiFi tombe. Vous perdez les mises à jour OTA en WiFi et l'interface web ; les mises à jour suivantes passent par Zigbee.",
     'faq.drip.q': 'Voit-il un robinet qui goutte ?',
     'faq.drip.a': "Parfois. Une turbine 1–30 L/min peut ne pas tourner en dessous d'environ 1&nbsp;L/min. L'alerte <b>consommation nocturne</b> attrape quand même les petites fuites, car quelques litres sur cinq heures se voient sur le total.",
 
@@ -399,7 +399,7 @@ export const translations = {
     'faq.recal.q': 'Lo storico cambia se ricalibro?',
     'faq.recal.a': "No. Un nuovo <code>pulses_per_liter</code> vale solo per l'acqua contata da quel momento in poi.",
     'faq.zigbee.q': 'Perché Zigbee e non ESPHome via WiFi?',
-    'faq.zigbee.a': "Niente credenziali, niente indirizzo IP, niente chiave API: entra nella rete mesh dei tuoi altri sensori e continua a funzionare quando il WiFi no. Rinunci agli aggiornamenti OTA via WiFi e all'interfaccia web; gli aggiornamenti successivi passano via Zigbee, in 30-60 minuti.",
+    'faq.zigbee.a': "Niente credenziali, niente indirizzo IP, niente chiave API: entra nella rete mesh dei tuoi altri sensori e continua a funzionare quando il WiFi no. Rinunci agli aggiornamenti OTA via WiFi e all'interfaccia web; gli aggiornamenti successivi passano via Zigbee.",
     'faq.drip.q': 'Vede un rubinetto che gocciola?',
     'faq.drip.a': "A volte. Una turbina da 1–30 L/min può non girare sotto circa 1&nbsp;L/min. L'avviso <b>consumi notturni</b> becca comunque le piccole perdite, perché pochi litri in cinque ore si vedono sul totale.",
 

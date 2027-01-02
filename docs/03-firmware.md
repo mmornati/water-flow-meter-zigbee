@@ -110,7 +110,11 @@ ota:
   zigbee_ota_override_index_location: https://github.com/mmornati/water-flow-meter-zigbee/releases/latest/download/ota_index.json
 ```
 
-Updates then show up on Zigbee2MQTT's *OTA* page and in Home Assistant. Allow 30 to 60 minutes; water is counted meanwhile.
+Updates then show up on Zigbee2MQTT's *OTA* page and in Home Assistant. Water is counted meanwhile.
+
+- From one of the last three releases, Zigbee2MQTT picks a **delta**: only the differences are sent, so a small change should take a few minutes. It applies only to the exact `.bin` published in that release.
+- In every other case it sends the **full file**, in about 70 minutes. If you built your own firmware, pass the full `.ota` file's address yourself.
+- After an interrupted or refused update the board reboots on its current firmware within about 3 minutes, then you can try again.
 
 - The new firmware is kept only once it has started Zigbee on the saved network. If it crashes before that, the board goes back to the previous version by itself. This doesn't catch every bug, so keep USB access possible.
 - The total is saved every 10 s during an update. The few seconds of the reboot are not counted.

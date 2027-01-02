@@ -110,7 +110,11 @@ ota:
   zigbee_ota_override_index_location: https://github.com/mmornati/water-flow-meter-zigbee/releases/latest/download/ota_index.json
 ```
 
-Les mises à jour apparaissent alors dans la page *OTA* de Zigbee2MQTT et dans Home Assistant. Comptez 30 à 60 minutes ; l'eau est comptée pendant ce temps.
+Les mises à jour apparaissent alors dans la page *OTA* de Zigbee2MQTT et dans Home Assistant. L'eau est comptée pendant ce temps.
+
+- Depuis l'une des trois dernières versions publiées, Zigbee2MQTT choisit un **différentiel** : seules les différences sont envoyées, donc une petite modification devrait prendre quelques minutes. Il ne s'applique qu'au `.bin` exact publié dans cette version.
+- Dans tous les autres cas, il envoie le **fichier complet**, en 70 minutes environ. Si vous avez compilé votre propre firmware, donnez vous-même l'adresse du fichier `.ota` complet.
+- Après une mise à jour interrompue ou refusée, la carte redémarre sur son firmware actuel en 3 minutes environ, et vous pouvez réessayer.
 
 - Le nouveau firmware n'est conservé qu'une fois Zigbee démarré sur le réseau enregistré. S'il plante avant, la carte revient d'elle-même à la version précédente. Cela ne couvre pas tous les bugs : gardez un accès USB possible.
 - Le total est enregistré toutes les 10 s pendant une mise à jour. Les quelques secondes du redémarrage ne sont pas comptées.
