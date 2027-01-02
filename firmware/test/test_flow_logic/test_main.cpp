@@ -202,6 +202,20 @@ void test_saver_millis_rollover() {
   TEST_ASSERT_TRUE(s.shouldSave(10.0f, 150.0, SAVE_INTERVAL - 999));
 }
 
+void test_saver_interval_can_be_shortened() {
+  TotalSaver s(SAVE_INTERVAL);
+  s.begin(100.0, 0);
+  TEST_ASSERT_FALSE(s.shouldSave(8.0f, 101.0, SAVE_INTERVAL / 2));
+  s.setMaxInterval(SAVE_INTERVAL / 2);
+  TEST_ASSERT_TRUE(s.shouldSave(8.0f, 101.0, SAVE_INTERVAL / 2));
+}
+
+void test_elapsed_time_is_never_negative() {
+  TEST_ASSERT_EQUAL_UINT32(1500, elapsedMs(2500, 1000));
+  TEST_ASSERT_EQUAL_UINT32(0, elapsedMs(1000, 1001));  // updated by another task between the two reads
+  TEST_ASSERT_EQUAL_UINT32(20, elapsedMs(10, UINT32_MAX - 9));  // millis() wrapped
+}
+
 int main(int, char **) {
   UNITY_BEGIN();
   RUN_TEST(test_no_pulses_no_flow);
@@ -226,5 +240,7 @@ int main(int, char **) {
   RUN_TEST(test_saver_saves_once_water_stops);
   RUN_TEST(test_saver_saves_periodically_during_long_flow);
   RUN_TEST(test_saver_millis_rollover);
+  RUN_TEST(test_saver_interval_can_be_shortened);
+  RUN_TEST(test_elapsed_time_is_never_negative);
   return UNITY_END();
 }

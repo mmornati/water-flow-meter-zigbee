@@ -15,6 +15,15 @@
  */
 
 /**
+ * Time since a moment that another task may update. That task can run between the two reads and
+ * make `since` later than `now`: that means no time at all, not 49 days.
+ */
+inline uint32_t elapsedMs(uint32_t now, uint32_t since) {
+  int32_t elapsed = (int32_t)(now - since);
+  return elapsed > 0 ? elapsed : 0;
+}
+
+/**
  * Converts pulses from the Hall sensor into litres.
  *
  * The flow is averaged over the last WINDOW samples (one sample per second in the
@@ -165,6 +174,10 @@ private:
 class TotalSaver {
 public:
   explicit TotalSaver(uint32_t maxIntervalMs) : _maxIntervalMs(maxIntervalMs) {}
+
+  void setMaxInterval(uint32_t maxIntervalMs) {
+    _maxIntervalMs = maxIntervalMs;
+  }
 
   // Records the value already in flash.
   void begin(double savedTotal, uint32_t nowMs) {

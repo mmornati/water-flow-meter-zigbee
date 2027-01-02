@@ -99,6 +99,36 @@ Tutte nel blocco `Behaviour` in cima a `flow_meter.ino`:
 | `CLIMATE_REPORT_MS` | 5 min | Frequenza di invio del BME280 |
 | `PCNT_GLITCH_NS` | 10000 | Gli impulsi più brevi di questo valore sono disturbi |
 
+## Aggiornamenti via Zigbee
+
+Dalla versione 1.1.0 il firmware si aggiorna da Zigbee2MQTT. Una versione precedente non ha il client di aggiornamento: passa una volta alla 1.1.0 via USB, **senza cancellare la flash**. Poi copia il [convertitore](04-zigbee2mqtt-and-home-assistant.md) attuale, riavvia Zigbee2MQTT e lancia *Interview* sul dispositivo, così Zigbee2MQTT scopre il client di aggiornamento.
+
+Indica a Zigbee2MQTT dove si trovano le versioni, nel suo `configuration.yaml`, e riavvialo:
+
+```yaml
+ota:
+  zigbee_ota_override_index_location: https://github.com/mmornati/water-flow-meter-zigbee/releases/latest/download/ota_index.json
+```
+
+Gli aggiornamenti compaiono nella pagina *OTA* di Zigbee2MQTT e in Home Assistant. Intanto l'acqua viene contata.
+
+- Da una delle ultime tre versioni pubblicate, Zigbee2MQTT sceglie un **delta**: vengono inviate solo le differenze, quindi una piccola modifica dovrebbe richiedere pochi minuti. Si applica solo al `.bin` esatto pubblicato in quella versione.
+- In tutti gli altri casi invia il **file completo**, in circa 70 minuti. Se hai compilato il tuo firmware, indica tu l'indirizzo del file `.ota` completo.
+- Dopo un aggiornamento interrotto o rifiutato la scheda si riavvia con il firmware attuale entro circa 3 minuti, poi puoi riprovare.
+
+- Il nuovo firmware viene mantenuto solo dopo aver avviato Zigbee sulla rete salvata. Se si blocca prima, la scheda torna da sola alla versione precedente. Non copre tutti i bug: lascia possibile l'accesso USB.
+- Il totale viene salvato ogni 10 s durante un aggiornamento. I pochi secondi del riavvio non vengono contati.
+- Le versioni pubblicate non hanno la misura della batteria. Se l'hai attivata, crea il tuo file.
+
+Per creare il tuo, aumenta la versione in `firmware/flow_meter/version.h`, poi, dalla radice del repository:
+
+```bash
+pio run -d firmware
+python3 firmware/tools/make_ota.py firmware/.pio/build/xiao_esp32c6/firmware.bin dist
+```
+
+Copia i due file di `dist/` nella cartella dati di Zigbee2MQTT e imposta `zigbee_ota_override_index_location: ota_index.json`.
+
 ## LED e pulsante
 
 | LED | Significato |

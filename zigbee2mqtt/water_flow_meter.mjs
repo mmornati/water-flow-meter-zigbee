@@ -82,6 +82,7 @@ export default {
     description: 'Water flow meter with Hall sensor, USB powered Zigbee router (XIAO ESP32-C6)',
     fromZigbee: [fzAnalogInput, fzAnalogOutput, fz.temperature, fz.humidity, fz.pressure],
     toZigbee: [tzAnalogOutput],
+    ota: true,
     exposes: [
         e.numeric('flow', ea.STATE_GET).withUnit('L/min').withDescription('Current water flow'),
         e

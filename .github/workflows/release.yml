@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v1.0.0 to build the firmware and publish a GitHub release.
+# Set the version in firmware/flow_meter/version.h, then push the same tag (v1.1.0) to build the firmware and publish a GitHub release.
 on:
   push:
     tags: ["v*"]
@@ -23,11 +23,22 @@ jobs:
       - name: Build firmware
         run: pio run -d firmware -e xiao_esp32c6
       - name: Collect release files
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir dist
+          mkdir dist old
+          pip install detools==0.53.1
+          # Small updates from the last three releases; the full file covers everything else.
+          deltas=()
+          for tag in $(gh release list --exclude-drafts --exclude-pre-releases --limit 3 --json tagName --jq '.[].tagName'); do
+            gh release download "$tag" --pattern "*-app.bin" --output "old/$tag.bin"
+            deltas+=(--delta-from "${tag#v}=old/$tag.bin")
+          done
           build=firmware/.pio/build/xiao_esp32c6
           cp "$build/firmware.factory.bin" "dist/water-flow-meter-zigbee-${GITHUB_REF_NAME}-factory.bin"
           cp "$build/firmware.bin" "dist/water-flow-meter-zigbee-${GITHUB_REF_NAME}-app.bin"
+          python3 firmware/tools/make_ota.py "$build/firmware.bin" dist --tag "$GITHUB_REF_NAME" \
+            --base-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/" "${deltas[@]}"
           cp zigbee2mqtt/water_flow_meter.mjs dist/
           cp homeassistant/water_meter.yaml dist/
           (cd dist && sha256sum * > SHA256SUMS)

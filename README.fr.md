@@ -93,7 +93,7 @@ Ni identifiants, ni adresse IP, ni clé d'API : il rejoint le maillage que vos a
 
 | Ce que vous perdez (par rapport à WiFi + ESPHome) | Impact |
 |---|---|
-| Mises à jour OTA par WiFi | Mises à jour par USB. Rare une fois l'étalonnage fait |
+| Mises à jour OTA par WiFi | [Mises à jour par Zigbee](docs/fr/03-firmware.md#mises-à-jour-par-zigbee) |
 | Interface web et logs réseau | Logs sur le moniteur série USB |
 | Découverte sans configuration | Un convertisseur Z2M (fourni et testé) |
 
