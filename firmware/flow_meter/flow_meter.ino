@@ -229,17 +229,23 @@ void sendClimate() {
 }
 
 void applyRemoteChanges() {
+  // setAnalogOutput() calls onPulsesPerLiterChange() again with the value it sets
+  // (arduino-esp32 3.3.x). That echo equals the current calibration and is ignored here;
+  // handled as a new write, it made the board rewrite flash and send a report every loop,
+  // forever (~10-20 messages/s).
   if (pulsesPerLiterPending) {
     pulsesPerLiterPending = false;
     float pulsesPerLiter = pendingPulsesPerLiter;
-    if (pulsesPerLiter <= MAX_PULSES_PER_LITER && meter.setPulsesPerLiter(pulsesPerLiter)) {
-      savePulsesPerLiter();
-      Serial.printf("Calibration set to %.1f pulses/L\n", pulsesPerLiter);
-    } else {
-      Serial.printf("Calibration %.1f rejected\n", pulsesPerLiter);
+    if (pulsesPerLiter != meter.pulsesPerLiter()) {
+      if (pulsesPerLiter <= MAX_PULSES_PER_LITER && meter.setPulsesPerLiter(pulsesPerLiter)) {
+        savePulsesPerLiter();
+        Serial.printf("Calibration set to %.1f pulses/L\n", pulsesPerLiter);
+      } else {
+        Serial.printf("Calibration %.1f rejected\n", pulsesPerLiter);
+      }
+      zbCalibration.setAnalogOutput(meter.pulsesPerLiter());
+      zbCalibration.reportAnalogOutput();
     }
-    zbCalibration.setAnalogOutput(meter.pulsesPerLiter());
-    zbCalibration.reportAnalogOutput();
   }
 
   if (totalPending) {
