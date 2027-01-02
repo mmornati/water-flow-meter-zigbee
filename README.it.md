@@ -93,7 +93,7 @@ Niente credenziali, niente IP, niente API key: entra nella mesh che usano già i
 
 | A cosa rinunci (rispetto a WiFi + ESPHome) | Impatto |
 |---|---|
-| Aggiornamenti OTA via WiFi | Aggiornamenti via USB. Capita di rado una volta calibrato |
+| Aggiornamenti OTA via WiFi | [Aggiornamenti via Zigbee](docs/it/03-firmware.md#aggiornamenti-via-zigbee), da 30 a 60 min |
 | Interfaccia web e log in rete | Log sul monitor seriale USB |
 | Rilevamento senza configurazione | Un converter Z2M (incluso e testato) |
 

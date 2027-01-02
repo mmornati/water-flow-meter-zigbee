@@ -202,6 +202,14 @@ void test_saver_millis_rollover() {
   TEST_ASSERT_TRUE(s.shouldSave(10.0f, 150.0, SAVE_INTERVAL - 999));
 }
 
+void test_saver_interval_can_be_shortened() {
+  TotalSaver s(SAVE_INTERVAL);
+  s.begin(100.0, 0);
+  TEST_ASSERT_FALSE(s.shouldSave(8.0f, 101.0, SAVE_INTERVAL / 2));
+  s.setMaxInterval(SAVE_INTERVAL / 2);
+  TEST_ASSERT_TRUE(s.shouldSave(8.0f, 101.0, SAVE_INTERVAL / 2));
+}
+
 int main(int, char **) {
   UNITY_BEGIN();
   RUN_TEST(test_no_pulses_no_flow);
@@ -226,5 +234,6 @@ int main(int, char **) {
   RUN_TEST(test_saver_saves_once_water_stops);
   RUN_TEST(test_saver_saves_periodically_during_long_flow);
   RUN_TEST(test_saver_millis_rollover);
+  RUN_TEST(test_saver_interval_can_be_shortened);
   return UNITY_END();
 }

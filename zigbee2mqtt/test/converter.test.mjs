@@ -2,7 +2,11 @@
 // the same library Zigbee2MQTT uses, and check what Z2M will see and send.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import * as zhc from 'zigbee-herdsman-converters';
 
 import converter from '../water_flow_meter.mjs';
@@ -206,4 +210,33 @@ test('configure binds the optional sensors when present', async () => {
         '10:msRelativeHumidity',
         '11:msPressureMeasurement',
     ]);
+});
+
+test('updates over Zigbee: Zigbee2MQTT accepts the file made by make_ota.py', async () => {
+    assert.equal(converter.ota, true);
+    const {parseOtaImage, getOtaFirmware} = await import('../node_modules/zigbee-herdsman/dist/controller/helpers/ota.js');
+    const dir = mkdtempSync(join(tmpdir(), 'ota-'));
+    try {
+        // Smallest thing that looks like an ESP32-C6 application.
+        const firmware = Buffer.alloc(1000, 0x55);
+        firmware[0] = 0xe9;
+        firmware.writeUInt16LE(13, 12);
+        firmware.writeUInt32LE(0xabcd5432, 32);
+        writeFileSync(join(dir, 'firmware.bin'), firmware);
+        const script = fileURLToPath(new URL('../../firmware/tools/make_ota.py', import.meta.url));
+        const run = (...args) => execFileSync('python3', [script, join(dir, 'firmware.bin'), dir, ...args], {stdio: 'pipe'});
+        run();
+
+        const [entry] = JSON.parse(readFileSync(join(dir, 'ota_index.json'), 'utf8'));
+        const image = parseOtaImage(await getOtaFirmware(join(dir, entry.fileName), entry.sha512));
+        for (const key of ['fileVersion', 'imageType', 'manufacturerCode']) assert.equal(image.header[key], entry[key], key);
+        assert.equal(entry.modelId, FIRMWARE_MODEL);
+        assert.equal(image.elements.length, 1);
+        assert.equal(image.elements[0].tagId, 0);
+        assert.ok(image.elements[0].data.equals(firmware));
+
+        assert.throws(() => run('--tag', 'v0.0.1'), /does not match version.h/);
+    } finally {
+        rmSync(dir, {recursive: true});
+    }
 });

@@ -99,6 +99,32 @@ All in the `Behaviour` block at the top of `flow_meter.ino`:
 | `CLIMATE_REPORT_MS` | 5 min | BME280 report rate |
 | `PCNT_GLITCH_NS` | 10000 | Pulses shorter than this are noise |
 
+## Updates over Zigbee
+
+From version 1.1.0 the firmware can be updated through Zigbee2MQTT. An older version has no update client, so go to 1.1.0 over USB once, **without erasing**. Then copy the current [converter](04-zigbee2mqtt-and-home-assistant.md#install-the-converter), restart Zigbee2MQTT and *Interview* the device, so Zigbee2MQTT discovers the update client.
+
+Tell Zigbee2MQTT where the releases are, in its `configuration.yaml`, and restart it:
+
+```yaml
+ota:
+  zigbee_ota_override_index_location: https://github.com/mmornati/water-flow-meter-zigbee/releases/latest/download/ota_index.json
+```
+
+Updates then show up on Zigbee2MQTT's *OTA* page and in Home Assistant. Allow 30 to 60 minutes; water is counted meanwhile.
+
+- The new firmware is kept only once it has started Zigbee on the saved network. If it crashes before that, the board goes back to the previous version by itself. This doesn't catch every bug, so keep USB access possible.
+- The total is saved every 10 s during an update. The few seconds of the reboot are not counted.
+- Releases are built without [battery sensing](#battery-sensing). If you enabled it, build your own file.
+
+To build your own, raise the version in `firmware/flow_meter/version.h`, then, from the repository root:
+
+```bash
+pio run -d firmware
+python3 firmware/tools/make_ota.py firmware/.pio/build/xiao_esp32c6/firmware.bin dist
+```
+
+Copy both files from `dist/` to the Zigbee2MQTT data folder and set `zigbee_ota_override_index_location: ota_index.json`.
+
 ## LED and button
 
 | LED | Meaning |

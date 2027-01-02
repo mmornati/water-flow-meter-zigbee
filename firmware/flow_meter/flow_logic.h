@@ -166,6 +166,10 @@ class TotalSaver {
 public:
   explicit TotalSaver(uint32_t maxIntervalMs) : _maxIntervalMs(maxIntervalMs) {}
 
+  void setMaxInterval(uint32_t maxIntervalMs) {
+    _maxIntervalMs = maxIntervalMs;
+  }
+
   // Records the value already in flash.
   void begin(double savedTotal, uint32_t nowMs) {
     _savedTotal = savedTotal;

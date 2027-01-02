@@ -20,6 +20,8 @@
  *   Erase All Flash Before Sketch Upload: Enabled (first flash only)
  * Library: "Adafruit BME280 Library" (Library Manager).
  *
+ * Updates over Zigbee (OTA): see docs/03-firmware.md. Raise the version in version.h.
+ *
  * Requires arduino-esp32 core 3.3.0 or newer.
  */
 
@@ -33,8 +35,10 @@
 #include <Wire.h>
 #include <Adafruit_BME280.h>
 #include "driver/gpio.h"
+#include "esp_ota_ops.h"
 #include "driver/pulse_cnt.h"
 #include "flow_logic.h"
+#include "version.h"
 
 /* ---------- Pins (XIAO ESP32-C6) ---------- */
 #define FLOW_PIN        2    // D2 = GPIO2, Hall sensor signal (yellow wire)
@@ -65,6 +69,7 @@
 #define FLOW_REPORT_DELTA        0.1f     // L/min
 #define TOTAL_REPORT_DELTA       0.5      // L
 #define SAVE_MAX_INTERVAL_MS     (10UL * 60UL * 1000UL)  // flash write while water keeps flowing
+#define OTA_SAVE_INTERVAL_MS     (10UL * 1000UL)  // same during an update: the board reboots by itself at the end
 #define BATTERY_REPORT_MS        (60UL * 1000UL)
 #define BATTERY_DIVIDER          2.0f     // two equal resistors: battery+ -> A0 -> GND
 #define CLIMATE_REPORT_MS        (5UL * 60UL * 1000UL)
@@ -98,6 +103,7 @@ volatile bool pulsesPerLiterPending = false;
 volatile float pendingPulsesPerLiter = 0;
 volatile bool totalPending = false;
 volatile float pendingTotal = 0;
+volatile bool otaActive = false;
 
 static inline void ledOn()  { digitalWrite(LED_PIN, LOW); }
 static inline void ledOff() { digitalWrite(LED_PIN, HIGH); }
@@ -179,6 +185,25 @@ void onPulsesPerLiterChange(float pulsesPerLiter) {
 void onTotalSet(float liters) {
   pendingTotal = liters;
   totalPending = true;
+}
+
+void onOtaStateChange(bool active) {
+  otaActive = active;
+  Serial.println(active ? "Zigbee update started" : "Zigbee update ended");
+}
+
+// Arduino would approve an updated firmware as soon as it boots. Wait for the network instead
+// (see confirmUpdate): until then, any reboot brings the previous firmware back.
+extern "C" bool verifyRollbackLater() {
+  return true;
+}
+
+void confirmUpdate() {
+  esp_ota_img_states_t state;
+  if (esp_ota_get_state_partition(esp_ota_get_running_partition(), &state) == ESP_OK && state == ESP_OTA_IMG_PENDING_VERIFY) {
+    esp_ota_mark_app_valid_cancel_rollback();
+    Serial.println("Updated firmware confirmed");
+  }
 }
 
 void sendFlowAndTotal() {
@@ -287,6 +312,8 @@ void setupAnalogInput(ZigbeeAnalog &ep, const char *description, float resolutio
 void setup() {
   Serial.begin(115200);
 
+  Serial.printf("Water flow meter %d.%d.%d\n", FW_VERSION_MAJOR, FW_VERSION_MINOR, FW_VERSION_PATCH);
+
   useExternalAntenna();
 
   pinMode(LED_PIN, OUTPUT);
@@ -307,6 +334,10 @@ void setup() {
   zbFlow.setManufacturerAndModel("DIY", "C6WaterFlowMeter");
   zbFlow.setPowerSource(ZB_POWER_SOURCE_MAINS);
   setupAnalogInput(zbFlow, "Flow L/min", 0.01f);
+  zbFlow.addOTAClient(
+    FW_FILE_VERSION, ESP_ZB_ZCL_OTA_UPGRADE_DOWNLOADED_FILE_VERSION_DEF_VALUE, 1, OTA_MANUFACTURER_CODE, OTA_IMAGE_TYPE
+  );
+  zbFlow.onOTAStateChange(onOtaStateChange);
   Zigbee.addEndpoint(&zbFlow);
 
   setupAnalogInput(zbTotal, "Total L", 0.001f);
@@ -373,6 +404,8 @@ void loop() {
   if (connected && !wasConnected) {
     Serial.println("Joined the network");
     ledOff();
+    confirmUpdate();
+    zbFlow.requestOTAUpdate();  // finds the update server, then asks it every hour
     zbCalibration.reportAnalogOutput();
     reporter.invalidate();
   } else if (!connected) {
@@ -384,6 +417,7 @@ void loop() {
     sendFlowAndTotal();
   }
 
+  saver.setMaxInterval(otaActive ? OTA_SAVE_INTERVAL_MS : SAVE_MAX_INTERVAL_MS);
   if (saver.shouldSave(meter.flowLitersPerMinute(), meter.totalLiters(), now)) {
     saveTotal();
   }
