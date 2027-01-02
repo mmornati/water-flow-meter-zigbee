@@ -6,6 +6,7 @@
 #include <string.h>
 #include "esp_delta_ota.h"
 #include "esp_partition.h"
+#include "flow_logic.h"
 
 namespace {
 
@@ -66,9 +67,9 @@ esp_err_t startPatcher() {
 
 esp_err_t esp_delta_ota_begin(const esp_partition_t *partition, size_t, esp_ota_handle_t *out_handle) {
   reset();
+  // Size 0 erases the whole slot now, as the library does without deltas, and not during the transfer.
+  esp_err_t err = esp_ota_begin(partition, 0, &output);
   lastDataMs = millis();
-  // Erase as the data comes in: erasing it all first would block Zigbee for seconds.
-  esp_err_t err = esp_ota_begin(partition, OTA_WITH_SEQUENTIAL_WRITES, &output);
   *out_handle = output;
   return err;
 }
@@ -118,7 +119,7 @@ esp_err_t esp_delta_ota_end(esp_ota_handle_t) {
 }
 
 uint32_t delta_ota_idle_ms() {
-  return millis() - lastDataMs;
+  return elapsedMs(millis(), lastDataMs);
 }
 
 #endif

@@ -220,9 +220,9 @@ void confirmUpdate() {
 // The library reboots by itself after a complete update. After an interrupted or refused one it
 // keeps its counters, which would make the next update fail at the very end: start afresh.
 void checkUpdateFailed() {
-  bool failed = otaEnded && millis() - otaChangedMs >= OTA_RESTART_DELAY_MS;
+  bool failed = otaEnded && elapsedMs(millis(), otaChangedMs) >= OTA_RESTART_DELAY_MS;
 #if CONFIG_ZB_DELTA_OTA
-  failed = failed || (otaActive && millis() - otaChangedMs >= OTA_STALLED_MS && delta_ota_idle_ms() >= OTA_STALLED_MS);
+  failed = failed || (otaActive && elapsedMs(millis(), otaChangedMs) >= OTA_STALLED_MS && delta_ota_idle_ms() >= OTA_STALLED_MS);
 #endif
   if (failed) {
     Serial.println("Zigbee update failed: rebooting on the current firmware");
